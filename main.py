@@ -104,23 +104,49 @@ def hitung_substitusi_2(a, b, n):
 
 
 # 3. INTEGRAL PARSIAL: ∫ x(ax + b)^n dx
-def hitung_parsial(a, b, n):
-    if n == -1 or n == -2 or a == 0:
-        raise ValueError("Nilai n tidak boleh -1 atau -2, dan a tidak boleh 0.")
 
+def hitung_parsial(a, b, n):
+    # Validasi input
+    if n == -1 or n == -2 or a == 0:
+        raise ValueError(
+            "Nilai n tidak boleh -1 atau -2, dan a tidak boleh 0."
+        )
+
+    # Penyebut pada hasil integral
     p1 = a * (n + 1)
     p2 = (a ** 2) * (n + 1) * (n + 2)
+
+    # Informasi soal dan hasil integral
     soal = f"∫ x({a:g}x + {b:g})^{n:g} dx"
-    hasil_tak_tentu = f"[x({a:g}x + {b:g})^{n+1:.0f}]/{p1:.2f} - [({a:g}x + {b:g})^{n+2:.0f}]/{p2:.2f} + C"
-    langkah = (
-        "1. Pilih u = x  =>  du = dx\n"
-        f"2. Pilih dv = ({a:g}x + {b:g})^{n:g} dx  =>  v = ({a:g}x + {b:g})^{n+1:.0f} / {p1:.2f}\n"
-        "3. Rumus Parsial: ∫ u dv = u*v - ∫ v du\n"
-        f"4. Hasil akhir: F(x) = {hasil_tak_tentu}"
+
+    hasil_tak_tentu = (
+        f"[x({a:g}x + {b:g})^{n+1:g}] / {p1:g} "
+        f"- [({a:g}x + {b:g})^{n+2:g}] / {p2:g} + C"
     )
 
+    # Langkah penyelesaian integral parsial
+    langkah = (
+        "1. Pilih u = x, sehingga du = dx\n"
+        f"2. Pilih dv = ({a:g}x + {b:g})^{n:g} dx\n"
+        f"   Integralkan: v = ({a:g}x + {b:g})^{n+1:g} / {p1:g}\n"
+        "3. Gunakan rumus: ∫u dv = uv - ∫v du\n"
+        f"4. Substitusi ke rumus:\n"
+        f"   = x({a:g}x + {b:g})^{n+1:g} / {p1:g}\n"
+        f"   - (1 / {p1:g}) ∫ ({a:g}x + {b:g})^{n+1:g} dx\n"
+        "5. Integralkan sisa integral:\n"
+        f"   = x({a:g}x + {b:g})^{n+1:g} / {p1:g}\n"
+        f"   - ({a:g}x + {b:g})^{n+2:g} / {p2:g} + C\n"
+        f"6. Hasil akhir: F(x) = {hasil_tak_tentu}"
+    )
+
+    # Fungsi integran dan antiturunan untuk verifikasi
     f = lambda x: x * ((a * x + b) ** n)
-    F = lambda x: (x * ((a * x + b) ** (n + 1)) / p1) - (((a * x + b) ** (n + 2)) / p2)
+
+    F = lambda x: (
+        (x * ((a * x + b) ** (n + 1)) / p1)
+        - (((a * x + b) ** (n + 2)) / p2)
+    )
+
     return "Integral Parsial", soal, hasil_tak_tentu, langkah, f, F
 
 
@@ -134,5 +160,3 @@ def hitung_tentu(fungsi_F, batas_a, batas_b):
     )
     catatan_riwayat = f"{hasil_tentu:.4f} (batas {batas_a:g} s/d {batas_b:g})"
     return ringkasan, catatan_riwayat
-
-
