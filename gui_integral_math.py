@@ -1,5 +1,31 @@
+"""Antarmuka grafis Kalkulator Integral — Kasus E Matematika Dasar.
+
+File ini mengatur interaksi pengguna dan penyajian hasil. Perhitungan
+integral, integral tentu, penyimpanan riwayat, dan verifikasi tetap
+dijalankan melalui fungsi yang diimpor dari main.py.
+
+Alur aplikasi:
+1. Pengguna memilih metode integral.
+2. GUI menampilkan parameter yang sesuai dengan metode tersebut.
+3. Input dibaca dan dikirim ke fungsi perhitungan di main.py.
+4. Langkah, hasil, dan verifikasi ditampilkan pada panel kanan.
+5. Riwayat disimpan melalui fungsi yang disediakan main.py.
+
+Matplotlib MathText dipakai untuk merender rumus. Jika Matplotlib belum
+terpasang, aplikasi menggunakan tampilan teks sebagai alternatif.
+"""
+
 import tkinter as tk
 from tkinter import messagebox
+import re
+
+# Renderer rumus matematika (opsional; install dengan: pip install matplotlib)
+try:
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+    MATPLOTLIB_AVAILABLE = True
+except ImportError:
+    MATPLOTLIB_AVAILABLE = False
 
 from main import (
     RIWAYAT_FILE,
@@ -14,6 +40,10 @@ from main import (
     verifikasi_turunan_teks,
 )
 
+# ============================================================
+# KONFIGURASI TAMPILAN
+# Warna yang digunakan bersama oleh komponen-komponen GUI.
+# ============================================================
 # Palet warna sesuai DESIGN.md + aksen warna ilustrasi datar
 PAPER = "#ffffff"
 ECTO_GREEN = "#58cc02"
@@ -38,7 +68,11 @@ PURPLE_ACCENT = "#ce82ff"
 PURPLE_WASH = "#f7ecff"
 
 
+# ============================================================
+# FUNGSI BANTU GAMBAR
+# ============================================================
 def gambar_rounded_rect(canvas, x1, y1, x2, y2, r=12, **kwargs):
+    """Menggambar persegi panjang bersudut membulat pada Canvas."""
     r = min(r, abs(x2 - x1) / 2, abs(y2 - y1) / 2)
     pts = [
         x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
@@ -48,6 +82,10 @@ def gambar_rounded_rect(canvas, x1, y1, x2, y2, r=12, **kwargs):
     return canvas.create_polygon(pts, smooth=True, splinesteps=12, **kwargs)
 
 
+# ============================================================
+# PENGOLAHAN DATA VERIFIKASI
+# Mengubah tabel teks menjadi data yang siap ditampilkan di GUI.
+# ============================================================
 def parse_tabel_verifikasi(teks_tabel):
     """Mengubah output df.to_string(index=False) dari main.py menjadi list of dicts."""
     baris_bersih = [line.strip() for line in teks_tabel.splitlines() if line.strip()]
@@ -68,8 +106,13 @@ def parse_tabel_verifikasi(teks_tabel):
     return records
 
 
+# ============================================================
+# KOMPONEN TOMBOL CUSTOM
+# ============================================================
 class TombolRounded3D(tk.Canvas):
+    """Tombol berbasis Canvas dengan warna dan efek tekan khusus."""
     def __init__(self, parent, text, command, gaya="green", width=180, height=46):
+        """Menyiapkan atribut awal dan membangun tampilan aplikasi."""
         super().__init__(
             parent,
             width=width,
@@ -91,6 +134,7 @@ class TombolRounded3D(tk.Canvas):
         self.bind("<ButtonRelease-1>", self._on_release)
 
     def _warna(self):
+        """Mengembalikan kombinasi warna sesuai gaya tombol."""
         if self.gaya == "green":
             return ECTO_GREEN, ECTO_DARK, PAPER, ECTO_GREEN
         if self.gaya == "blue":
@@ -98,6 +142,7 @@ class TombolRounded3D(tk.Canvas):
         return PAPER, LINGOT_LIME, NAVY, LINGOT_LIME
 
     def _render(self):
+        """Menggambar ulang tombol sesuai status tampilannya."""
         self.delete("all")
         fill, bawah, fg, outline = self._warna()
         dy = 2 if self.ditekan else 0
@@ -117,18 +162,25 @@ class TombolRounded3D(tk.Canvas):
         )
 
     def _on_press(self, _e):
+        """Memberi umpan balik visual ketika tombol mulai ditekan."""
         self.ditekan = True
         self._render()
 
     def _on_release(self, e):
+        """Mengembalikan tampilan tombol dan menjalankan perintahnya."""
         self.ditekan = False
         self._render()
         if 0 <= e.x <= self.w and 0 <= e.y <= self.h and self.command:
             self.command()
 
 
+# ============================================================
+# KARTU PILIHAN METODE INTEGRAL
+# ============================================================
 class KartuPilihanMode(tk.Canvas):
+    """Kartu untuk memilih metode integral dan menandai metode yang aktif."""
     def __init__(self, parent, kode, judul, rumus, aksen, wash, on_select, width=182, height=62):
+        """Menyiapkan atribut awal dan membangun tampilan aplikasi."""
         super().__init__(
             parent,
             width=width,
@@ -151,6 +203,7 @@ class KartuPilihanMode(tk.Canvas):
         self.bind("<Button-1>", lambda _e: self.on_select(self.kode))
 
     def set_aktif(self, aktif):
+        """Memperbarui tampilan kartu sesuai status metode yang dipilih."""
         self.delete("all")
         bg_card = self.wash if aktif else PAPER
         border_col = self.aksen if aktif else SOFT_BORDER
@@ -174,8 +227,13 @@ class KartuPilihanMode(tk.Canvas):
         )
 
 
+# ============================================================
+# MASKOT APLIKASI
+# ============================================================
 class MaskotBurungHantu(tk.Canvas):
+    """Menggambar maskot sederhana pada bagian header aplikasi."""
     def __init__(self, parent, width=64, height=56):
+        """Menyiapkan atribut awal dan membangun tampilan aplikasi."""
         super().__init__(
             parent, width=width, height=height,
             bg=PAPER, highlightthickness=0, bd=0
@@ -193,7 +251,119 @@ class MaskotBurungHantu(tk.Canvas):
         self.create_oval(48, 25, 57, 40, fill=CORAL_PINK, outline=GRAPHITE, width=2)
 
 
+# ============================================================
+# KONVERSI DAN RENDERING RUMUS
+# ============================================================
+def _teks_ke_latex(teks):
+    """Konversi notasi rumus umum dari output main.py ke format MathText."""
+    s = teks.strip()
+
+    # Simbol dan pangkat Unicode yang umum dipakai dalam output kalkulator.
+    s = s.replace("∫", r"\int ")
+    s = s.replace("√", r"\sqrt{}")
+    s = s.replace("π", r"\pi")
+    s = s.replace("∞", r"\infty")
+    s = s.replace("≤", r"\leq").replace("≥", r"\geq")
+    s = s.replace("≠", r"\neq").replace("·", r"\cdot")
+    s = s.replace("×", r"\times").replace("−", "-")
+
+    superscript_map = {
+        "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
+        "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+        "ⁿ": "n",
+    }
+    for char, value in superscript_map.items():
+        s = s.replace(char, "^{" + value + "}")
+
+    # Ubah pangkat x^2 / x^(n+1) menjadi format MathText.
+    s = re.sub(r"\^\(([^)]+)\)", r"^{\1}", s)
+    s = re.sub(r"\^([A-Za-z0-9]+)", r"^{\1}", s)
+
+    # Ubah bentuk pecahan sederhana seperti (a/(n+1)) menjadi pecahan bertingkat.
+    s = re.sub(
+        r"\(([A-Za-z0-9]+)\s*/\s*\(([^()]+)\)\)",
+        r"\\frac{\1}{\2}",
+        s
+    )
+    s = re.sub(
+        r"\(([A-Za-z0-9.]+)\s*/\s*([A-Za-z0-9.]+)\)",
+        r"\\frac{\1}{\2}",
+        s
+    )
+    s = re.sub(
+        r"([A-Za-z0-9.]+)\s*/\s*\(([^()]+)\)",
+        r"\\frac{\1}{\2}",
+        s
+    )
+
+    # Tanda kali yang ditulis sebagai * tidak diperlukan di rumus.
+    s = s.replace("*", r"\,")
+
+    # Rapikan dx dan du agar tampil sebagai diferensial.
+    s = re.sub(r"\s*d([xut])\b", r"\\,d\1", s)
+    return s
+
+
+def _pecah_teks_dan_rumus(teks):
+    """Pisahkan keterangan langkah dari rumus."""
+    if ":" in teks:
+        keterangan, rumus = teks.split(":", 1)
+        return keterangan.strip(), rumus.strip()
+
+    # Output hasil akhir main.py biasanya berbentuk:
+    # "2. Hasil tak tentu F(x) = ... + C"
+    posisi_hasil = teks.find("F(x)")
+    if posisi_hasil > 0:
+        return teks[:posisi_hasil].strip(), teks[posisi_hasil:].strip()
+
+    return teks.strip(), None
+
+
+def _buat_canvas_rumus(parent, rumus, bg, lebar=5.8):
+    """Render rumus LaTeX/MathText langsung di dalam widget Tkinter."""
+    if not MATPLOTLIB_AVAILABLE:
+        tk.Label(
+            parent, text=rumus, bg=bg, fg=NAVY,
+            font=("Cambria Math", 12, "bold"),
+            anchor="w", justify="left", wraplength=450
+        ).pack(anchor="w", fill="x", pady=(3, 0))
+        return
+
+    latex = _teks_ke_latex(rumus)
+    fig = Figure(figsize=(lebar, 0.48), dpi=100, facecolor=bg)
+    ax = fig.add_axes([0.015, 0.05, 0.97, 0.9])
+    ax.set_facecolor(bg)
+    ax.axis("off")
+
+    try:
+        ax.text(
+            0.0, 0.5, f"${latex}$",
+            fontsize=13, color=NAVY,
+            va="center", ha="left"
+        )
+        fig.tight_layout(pad=0)
+        canvas = FigureCanvasTkAgg(fig, master=parent)
+        canvas.draw()
+        canvas.get_tk_widget().pack(anchor="w", fill="x", pady=(3, 0))
+        # Simpan referensi agar objek Figure tidak dibersihkan oleh garbage collector.
+        if not hasattr(parent, "_math_figures"):
+            parent._math_figures = []
+        parent._math_figures.append((fig, canvas))
+    except Exception:
+        # Jika ada notasi yang belum didukung MathText, tampilkan teks aslinya.
+        tk.Label(
+            parent, text=rumus, bg=bg, fg=NAVY,
+            font=("Cambria Math", 12, "bold"),
+            anchor="w", justify="left", wraplength=450
+        ).pack(anchor="w", fill="x", pady=(3, 0))
+
+
+# ============================================================
+# KELAS UTAMA ANTARMUKA APLIKASI
+# Mengelola layout, input, dan interaksi pengguna.
+# ============================================================
 class UIIntegralModern:
+    """Mengelola tampilan dan interaksi utama Kalkulator Integral."""
     MODE_CONFIG = {
         "polinomial": (
             "1. Polinomial", "∫ (px² + qx + r) dx",
@@ -220,6 +390,7 @@ class UIIntegralModern:
     }
 
     def __init__(self, root):
+        """Menyiapkan atribut awal dan membangun tampilan aplikasi."""
         self.root = root
         self.root.title("Kalkulator Integral — Kasus E Matdas")
         self.root.geometry("1020x800")
@@ -233,7 +404,11 @@ class UIIntegralModern:
         self._susun_ui()
         self._pilih_mode("polinomial")
 
+    # --------------------------------------------------------
+    # PENYUSUNAN LAYOUT DAN KOMPONEN GUI
+    # --------------------------------------------------------
     def _susun_ui(self):
+        """Menyusun header, pilihan metode, panel input, dan panel hasil."""
         nav = tk.Frame(self.root, bg=PAPER, padx=24, pady=12)
         nav.pack(fill="x")
 
@@ -341,8 +516,14 @@ class UIIntegralModern:
             font=("Helvetica", 13, "bold"), fg=NAVY, bg=PAPER
         ).pack(anchor="w", pady=(0, 8))
 
+        scrollbar_kanan = tk.Scrollbar(kanan, orient="vertical")
+        scrollbar_kanan.pack(side="right", fill="y")
+
         panel_luar = tk.Canvas(kanan, bg=PAPER, highlightthickness=0, bd=0)
+        panel_luar.configure(yscrollcommand=scrollbar_kanan.set)
         panel_luar.pack(fill="both", expand=True)
+        scrollbar_kanan.configure(command=panel_luar.yview)
+        self._panel_canvas = panel_luar
 
         self.panel_kanan = tk.Frame(panel_luar, bg=PAPER, padx=14, pady=12)
         self._panel_win = panel_luar.create_window((2, 2), window=self.panel_kanan, anchor="nw")
@@ -356,10 +537,35 @@ class UIIntegralModern:
             panel_luar.itemconfigure(self._panel_win, width=max(event.width - 4, 100))
 
         panel_luar.bind("<Configure>", _sync_panel)
+
+        def _sync_scrollregion(_event):
+            tinggi = max(panel_luar.winfo_height(), self.panel_kanan.winfo_reqheight() + 24)
+            panel_luar.configure(scrollregion=(0, 0, panel_luar.winfo_width(), tinggi))
+
+        self.panel_kanan.bind("<Configure>", _sync_scrollregion)
+
+        def _on_mousewheel(event):
+            if event.delta:
+                panel_luar.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+        def _aktifkan_mousewheel(_event):
+            panel_luar.bind_all("<MouseWheel>", _on_mousewheel)
+
+        def _matikan_mousewheel(_event):
+            panel_luar.unbind_all("<MouseWheel>")
+
+        panel_luar.bind("<Enter>", _aktifkan_mousewheel)
+        panel_luar.bind("<Leave>", _matikan_mousewheel)
+        panel_luar.bind("<Button-4>", lambda _event: panel_luar.yview_scroll(-1, "units"))
+        panel_luar.bind("<Button-5>", lambda _event: panel_luar.yview_scroll(1, "units"))
+
         self._tampilkan_pesan_awal("Pilih mode integral di kiri, masukkan koefisien/pangkat, lalu klik HITUNG & VERIFIKASI SEKARANG.")
 
+    # --------------------------------------------------------
+    # PENGELOLAAN MODE DAN PARAMETER
+    # --------------------------------------------------------
     def _pilih_mode(self, kode):
-        """Dipanggil saat kartu mode diklik: sorot kartu, lalu buat ulang kolom input."""
+        """Mengubah metode aktif dan menampilkan kolom parameter yang sesuai."""
         self.mode_aktif = kode
 
         # 1. Sorot kartu yang dipilih, nonaktifkan tampilan kartu lainnya
@@ -402,16 +608,25 @@ class UIIntegralModern:
             self.entries.append(ent)
 
     def _toggle_batas(self):
+        """Mengaktifkan atau menonaktifkan kolom batas integral tentu."""
         aktif = self.pakai_tentu.get()
         state = "normal" if aktif else "disabled"
         self.entry_a.config(state=state, bg=PAPER if aktif else "#f4f4f4")
         self.entry_b.config(state=state, bg=PAPER if aktif else "#f4f4f4")
 
     def _bersihkan_panel_kanan(self):
+        """Menghapus hasil sebelumnya sebelum hasil baru ditampilkan."""
         for w in self.panel_kanan.winfo_children():
             w.destroy()
+        if hasattr(self, "_panel_win"):
+            self.root.after_idle(self._kembali_ke_atas_panel)
+
+    def _kembali_ke_atas_panel(self):
+        """Mengembalikan tampilan panel hasil ke bagian paling atas."""
+        self._panel_canvas.yview_moveto(0)
 
     def _tampilkan_pesan_awal(self, pesan, aksen=MACAW_BLUE, wash=BLUE_WASH):
+        """Menampilkan petunjuk atau informasi pada panel hasil."""
         self._bersihkan_panel_kanan()
         kartu = tk.Frame(self.panel_kanan, bg=wash, highlightbackground=aksen, highlightthickness=2, padx=16, pady=14)
         kartu.pack(fill="x")
@@ -421,23 +636,42 @@ class UIIntegralModern:
         ).pack(anchor="w")
 
     def _tambah_pill_langkah(self, nomor, teks, warna_badge, warna_bg):
-        row = tk.Frame(self.panel_kanan, bg=warna_bg, highlightbackground=warna_badge, highlightthickness=1, padx=10, pady=6)
+        """Membuat kartu langkah berisi keterangan dan rumus."""
+        row = tk.Frame(
+            self.panel_kanan, bg=warna_bg,
+            highlightbackground=warna_badge, highlightthickness=1,
+            padx=10, pady=8
+        )
         row.pack(fill="x", pady=3)
 
         badge = tk.Canvas(row, width=24, height=24, bg=warna_bg, highlightthickness=0, bd=0)
-        badge.pack(side="left", padx=(0, 8))
+        badge.pack(side="left", padx=(0, 8), anchor="n")
         badge.create_oval(2, 2, 22, 22, fill=warna_badge, outline=warna_badge)
         badge.create_text(12, 12, text=str(nomor), fill=PAPER, font=("Helvetica", 9, "bold"))
 
-        tk.Label(
-            row, text=teks, bg=warna_bg, fg=CHARCOAL,
-            font=("Helvetica", 10, "bold"), anchor="w", justify="left", wraplength=470
-        ).pack(side="left", fill="x")
+        isi = tk.Frame(row, bg=warna_bg)
+        isi.pack(side="left", fill="x", expand=True)
 
+        keterangan, rumus = _pecah_teks_dan_rumus(teks)
+        tk.Label(
+            isi, text=keterangan, bg=warna_bg, fg=CHARCOAL,
+            font=("Helvetica", 10, "bold"), anchor="w",
+            justify="left", wraplength=465
+        ).pack(anchor="w", fill="x")
+
+        if rumus:
+            _buat_canvas_rumus(isi, rumus, warna_bg)
+
+    # --------------------------------------------------------
+    # PROSES PERHITUNGAN DAN VERIFIKASI
+    # --------------------------------------------------------
     def jalankan_hitung(self):
+        """Membaca input, memanggil perhitungan, lalu menampilkan hasil dan verifikasi."""
         try:
+            # Baca parameter sesuai urutan kolom pada mode yang sedang aktif.
             vals = [float(e.get().strip()) for e in self.entries]
             _, _, aksen, wash, _, fungsi_hitung = self.MODE_CONFIG[self.mode_aktif]
+            # Fungsi dari main.py mengembalikan soal, langkah, integran, dan antiturunan.
             jenis, soal, hasil_tt, langkah_str, f, F = fungsi_hitung(*vals)
 
             bagian_tentu = None
@@ -449,6 +683,7 @@ class UIIntegralModern:
                 ringkasan, catatan_tentu = hitung_tentu(F, a, b)
                 bagian_tentu = ringkasan
 
+            # Hasil turunan antiturunan dibandingkan dengan integran pada titik uji.
             teks_tabel = verifikasi_turunan_teks(F, f)
             rows_verif = parse_tabel_verifikasi(teks_tabel)
             simpan_riwayat(jenis, soal, hasil_tt, catatan_tentu)
@@ -458,7 +693,7 @@ class UIIntegralModern:
             box_soal = tk.Frame(self.panel_kanan, bg=wash, highlightbackground=aksen, highlightthickness=2, padx=14, pady=10)
             box_soal.pack(fill="x", pady=(0, 10))
             tk.Label(box_soal, text=jenis.upper(), bg=wash, fg=aksen, font=("Helvetica", 9, "bold")).pack(anchor="w")
-            tk.Label(box_soal, text=soal, bg=wash, fg=NAVY, font=("Helvetica", 14, "bold")).pack(anchor="w", pady=(2, 0))
+            tk.Label(box_soal, text=soal, bg=wash, fg=NAVY, font=("Cambria Math", 14, "bold")).pack(anchor="w", pady=(2, 0))
 
             tk.Label(self.panel_kanan, text="Langkah Penyelesaian", bg=PAPER, fg=NAVY, font=("Helvetica", 11, "bold")).pack(anchor="w", pady=(2, 4))
             palet_langkah = [
@@ -467,6 +702,7 @@ class UIIntegralModern:
                 (PURPLE_ACCENT, PURPLE_WASH),
                 (CORAL_PINK, CORAL_WASH),
             ]
+            # Setiap baris langkah dibuat menjadi satu kartu pada panel hasil.
             langkah_items = [line.strip() for line in langkah_str.splitlines() if line.strip()]
             for idx, langkah in enumerate(langkah_items, start=1):
                 wb, wg = palet_langkah[(idx - 1) % len(palet_langkah)]
@@ -523,7 +759,11 @@ class UIIntegralModern:
             pesan = str(err) if str(err) else "Pastikan semua kolom terisi angka yang valid."
             messagebox.showwarning("Perhatian", pesan)
 
+    # --------------------------------------------------------
+    # TAMPILAN RIWAYAT PERHITUNGAN
+    # --------------------------------------------------------
     def lihat_riwayat(self):
+        """Mengambil dan menampilkan catatan perhitungan yang pernah disimpan."""
         isi = baca_riwayat()
         self._bersihkan_panel_kanan()
 
@@ -546,7 +786,11 @@ class UIIntegralModern:
                 font=("Helvetica", 9, "bold"), anchor="w", justify="left", wraplength=500
             ).pack(anchor="w")
 
+    # --------------------------------------------------------
+    # RESET FORM DAN PANEL HASIL
+    # --------------------------------------------------------
     def bersihkan(self):
+        """Mengosongkan input dan mengembalikan panel ke kondisi awal."""
         for e in self.entries:
             e.delete(0, "end")
         self.entry_a.delete(0, "end")
@@ -554,6 +798,9 @@ class UIIntegralModern:
         self._tampilkan_pesan_awal("Form dibersihkan. Silakan pilih mode dan masukkan nilai baru.", aksen=ECTO_GREEN, wash=EEL_WASH)
 
 
+# ============================================================
+# TITIK MASUK PROGRAM
+# ============================================================
 if __name__ == "__main__":
     root = tk.Tk()
     app = UIIntegralModern(root)
