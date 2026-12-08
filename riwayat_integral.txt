@@ -1,0 +1,3 @@
+Jenis: Integral Dasar | Soal: ∫ (3.0x² + -2.0x + 0.0) dx | Tak Tentu: 1.00x³ + -1.00x² + 0.00x + C | Tentu: 18.0000 (batas 0.0 s/d 3.0)
+Jenis: Integral Dasar | Soal: ∫ (3x² + 4x + 5) dx | Tak Tentu: 1.00x³ + 2.00x² + 5.00x + C | Tentu: Tak Tentu
+Jenis: Integral Dasar | Soal: ∫ (3x² + 4x + -5) dx | Tak Tentu: 1.00x³ + 2.00x² + -5.00x + C | Tentu: Tak Tentu
