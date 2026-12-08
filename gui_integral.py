@@ -8,6 +8,7 @@ from main import (
     hitung_polinomial,
     hitung_substitusi_1,
     hitung_substitusi_2,
+    hitung_substitusi_2_umum,
     hitung_tentu,
     simpan_riwayat,
     verifikasi_turunan_teks,
@@ -48,7 +49,7 @@ def gambar_rounded_rect(canvas, x1, y1, x2, y2, r=12, **kwargs):
 
 
 def parse_tabel_verifikasi(teks_tabel):
-    """Mengubah output df.to_string(index=False) dari logic_integral menjadi list of dicts."""
+    """Mengubah output df.to_string(index=False) dari main.py menjadi list of dicts."""
     baris_bersih = [line.strip() for line in teks_tabel.splitlines() if line.strip()]
     if len(baris_bersih) < 2:
         return []
@@ -206,8 +207,14 @@ class UIIntegralModern:
             "3. Substitusi 2", "∫ x(ax² + b)^n dx",
             PURPLE_ACCENT, PURPLE_WASH, ["a", "b", "n"], hitung_substitusi_2
         ),
+        "sub2u": (
+            "4. Substitusi 2 (Umum)", "∫ (Dx+E)(Ax²+Bx+C)^n dx",
+            MACAW_DARK, BLUE_WASH,
+            ["A (x²)", "B (x)", "C (konstanta)", "D (luar x)", "E (luar konst.)", "n"],
+            hitung_substitusi_2_umum
+        ),
         "parsial": (
-            "4. Parsial", "∫ x(ax + b)^n dx",
+            "5. Parsial", "∫ x(ax + b)^n dx",
             CORAL_PINK, CORAL_WASH, ["a", "b", "n"], hitung_parsial
         ),
     }
@@ -215,7 +222,7 @@ class UIIntegralModern:
     def __init__(self, root):
         self.root = root
         self.root.title("Kalkulator Integral — Kasus E Matdas")
-        self.root.geometry("1020x720")
+        self.root.geometry("1020x800")
         self.root.configure(bg=PAPER)
 
         self.mode_aktif = "polinomial"
@@ -352,27 +359,46 @@ class UIIntegralModern:
         self._tampilkan_pesan_awal("Pilih mode integral di kiri, masukkan koefisien/pangkat, lalu klik HITUNG & VERIFIKASI SEKARANG.")
 
     def _pilih_mode(self, kode):
+        """Dipanggil saat kartu mode diklik: sorot kartu, lalu buat ulang kolom input."""
         self.mode_aktif = kode
+
+        # 1. Sorot kartu yang dipilih, nonaktifkan tampilan kartu lainnya
         for k, kartu in self.kartu_mode.items():
             kartu.set_aktif(k == kode)
 
-        for w in self.frame_param.winfo_children():
-            w.destroy()
+        # 2. Hapus kolom input lama
+        for widget in self.frame_param.winfo_children():
+            widget.destroy()
         self.entries.clear()
 
+        # 3. Buat kolom input baru sesuai label mode yang dipilih
         _, _, aksen, _, labels, _ = self.MODE_CONFIG[kode]
+        self._buat_kolom_input(labels, aksen)
+
+    def _buat_kolom_input(self, labels, aksen):
+        """Membuat Label + Entry untuk tiap parameter.
+        Jika parameter lebih dari 3 (mis. Substitusi Umum), disusun 2 kolom agar hemat tinggi."""
+        dua_kolom = len(labels) > 3
+        lebar_entry = 8 if dua_kolom else 16
+
         for idx, nama in enumerate(labels):
+            if dua_kolom:
+                baris, kolom = divmod(idx, 2)
+                kolom *= 2
+            else:
+                baris, kolom = idx, 0
+
             tk.Label(
-                self.frame_param, text=f"Masukkan {nama}:",
+                self.frame_param, text=f"{nama}:",
                 bg=PAPER, fg=CHARCOAL, font=("Helvetica", 10, "bold")
-            ).grid(row=idx, column=0, sticky="w", pady=4)
+            ).grid(row=baris, column=kolom, sticky="w", pady=4)
 
             ent = tk.Entry(
-                self.frame_param, width=16, font=("Helvetica", 10, "bold"),
+                self.frame_param, width=lebar_entry, font=("Helvetica", 10, "bold"),
                 fg=NAVY, bg=PAPER, relief="solid", bd=2,
                 highlightthickness=1, highlightcolor=aksen
             )
-            ent.grid(row=idx, column=1, sticky="e", padx=(10, 0), pady=4)
+            ent.grid(row=baris, column=kolom + 1, sticky="e", padx=(6, 10), pady=4)
             self.entries.append(ent)
 
     def _toggle_batas(self):

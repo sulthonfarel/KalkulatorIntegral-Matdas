@@ -1,5 +1,7 @@
 import pandas as pd
 
+from fractions import Fraction
+
 RIWAYAT_FILE = "riwayat_integral.txt"
 
 
@@ -101,6 +103,60 @@ def hitung_substitusi_2(a, b, n):
     f = lambda x: x * ((a * (x ** 2) + b) ** n)
     F = lambda x: ((a * (x ** 2) + b) ** pangkat_baru) / penyebut
     return "Substitusi 2", soal, hasil_tak_tentu, langkah, f, F
+
+# 2C. SUBSTITUSI UMUM: faktor luar merupakan kelipatan turunan fungsi dalam
+# ∫ (Dx + E)(Ax² + Bx + C)^n dx, dengan syarat Dx + E = k(2Ax + B)
+def hitung_substitusi_2_umum(A, B, C, D, E, n):
+    if n == -1:
+        raise ValueError("Pangkat n = -1 memerlukan aturan logaritma.")
+
+    turunan_x = 2 * A
+    turunan_konstanta = B
+
+    # Cari faktor pengali k dari hubungan: Dx + E = k(2Ax + B)
+    if abs(turunan_x) > 1e-12:
+        k = D / turunan_x
+    elif abs(turunan_konstanta) > 1e-12:
+        k = E / turunan_konstanta
+    else:
+        raise ValueError("Fungsi dalam harus memiliki turunan tidak nol.")
+
+    # Pastikan kedua koefisien benar-benar sebanding
+    if (
+        abs(D - k * turunan_x) > 1e-9
+        or abs(E - k * turunan_konstanta) > 1e-9
+    ):
+        raise ValueError("Faktor luar bukan kelipatan turunan fungsi dalam.")
+
+    pangkat_baru = n + 1
+    penyebut = n + 1
+
+    def dalam(x):
+        return A * x ** 2 + B * x + C
+
+    def luar(x):
+        return D * x + E
+
+    # Koefisien k/(n+1) ditampilkan sebagai pecahan, misalnya 1/8
+    koef = (
+        Fraction(k).limit_denominator(1000)
+        / Fraction(penyebut).limit_denominator(1000)
+    )
+
+    soal = f"∫ ({D:g}x + {E:g})({A:g}x² + {B:g}x + {C:g})^{n:g} dx"
+    hasil_tak_tentu = f"({koef})({A:g}x² + {B:g}x + {C:g})^{pangkat_baru:g} + C"
+    langkah = (
+        f"1. Misalkan u = {A:g}x² + {B:g}x + {C:g}\n"
+        f"2. Turunkan: du = ({2*A:g}x + {B:g}) dx\n"
+        f"3. Faktor luar ({D:g}x + {E:g}) = {k:g} * ({2*A:g}x + {B:g}), sehingga = {k:g} du\n"
+        f"4. Integralkan: {k:g} * ∫ u^{n:g} du = ({koef}) u^{pangkat_baru:g} + C\n"
+        f"5. Substitusi kembali u: F(x) = {hasil_tak_tentu}"
+    )
+
+    f = lambda x: luar(x) * (dalam(x) ** n)
+    F = lambda x: k * (dalam(x) ** pangkat_baru) / penyebut
+
+    return "Substitusi Umum", soal, hasil_tak_tentu, langkah, f, F
 
 
 # 3. INTEGRAL PARSIAL: ∫ x(ax + b)^n dx
